@@ -1,0 +1,51 @@
+name: ReleaseRadar CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: releaseradar
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/releaseradar
+      PORT: 8000
+      FRONTEND_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install backend and prepare database
+        working-directory: backend
+        run: |
+          npm install
+          npx prisma generate
+          npx prisma db push
+          npm run build
+      - name: Install frontend and build
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+      - name: Install Playwright browsers
+        working-directory: automation/playwright
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Run Playwright smoke tests
+        working-directory: automation/playwright
+        run: npm test

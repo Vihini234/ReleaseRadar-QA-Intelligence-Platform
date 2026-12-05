@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+automation/playwright/test-results/
+automation/playwright/playwright-report/
+automation/playwright/blob-report/
+*.log
+*.tsbuildinfo
+Thumbs.db

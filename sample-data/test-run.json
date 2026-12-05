@@ -1,0 +1,30 @@
+{
+  "project_id": 1,
+  "name": "Playwright Regression Run",
+  "source": "playwright",
+  "environment": "local",
+  "results": [
+    {
+      "test_name": "Login with valid credentials",
+      "status": "passed",
+      "duration_ms": 812
+    },
+    {
+      "test_name": "Reject invalid password",
+      "status": "passed",
+      "duration_ms": 634
+    },
+    {
+      "test_name": "Checkout page loads",
+      "status": "failed",
+      "duration_ms": 5000,
+      "error_message": "Timeout waiting for checkout button to become visible"
+    },
+    {
+      "test_name": "Profile page navigation",
+      "status": "skipped",
+      "duration_ms": 0,
+      "error_message": ""
+    }
+  ]
+}

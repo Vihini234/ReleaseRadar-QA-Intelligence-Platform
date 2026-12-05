@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(120)
+  description  String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @default(now()) @updatedAt
+  testRuns     TestRun[]
+  defects      Defect[]
+  releases     Release[]
+  requirements Requirement[]
+  testCases    TestCase[]
+
+  @@map("projects")
+}
+
+model Requirement {
+  id          Int      @id @default(autoincrement())
+  projectId   Int
+  key         String   @db.VarChar(40)
+  title       String   @db.VarChar(180)
+  description String?  @db.Text
+  priority    String   @default("medium") @db.VarChar(20)
+  status      String   @default("draft") @db.VarChar(30)
+  createdAt   DateTime @default(now())
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  testCases TestCase[]
+
+  @@unique([projectId, key])
+  @@map("requirements")
+}
+
+model TestCase {
+  id            Int      @id @default(autoincrement())
+  projectId     Int
+  requirementId Int?
+  key           String   @db.VarChar(40)
+  title         String   @db.VarChar(180)
+  description   String?  @db.Text
+  type          String   @default("functional") @db.VarChar(30)
+  priority      String   @default("medium") @db.VarChar(20)
+  createdAt     DateTime @default(now())
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement Requirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, key])
+  @@map("test_cases")
+}
+
+model TestRun {
+  id          Int      @id @default(autoincrement())
+  projectId   Int
+  name        String   @db.VarChar(160)
+  source      String   @default("manual-import") @db.VarChar(60)
+  environment String   @default("unknown") @db.VarChar(80)
+  status      String   @default("completed") @db.VarChar(30)
+  total       Int      @default(0)
+  passed      Int      @default(0)
+  failed      Int      @default(0)
+  skipped     Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  results TestResult[]
+
+  @@index([projectId])
+  @@map("test_runs")
+}
+
+model TestResult {
+  id              Int    @id @default(autoincrement())
+  testRunId       Int
+  testName        String @db.VarChar(240)
+  status          String @db.VarChar(30)
+  durationMs      Float  @default(0)
+  errorMessage    String @db.Text
+  failureCategory String @default("not-applicable") @db.VarChar(80)
+
+  testRun TestRun @relation(fields: [testRunId], references: [id], onDelete: Cascade)
+
+  @@index([testRunId])
+  @@map("test_results")
+}
+
+model Defect {
+  id          Int      @id @default(autoincrement())
+  projectId   Int
+  key         String   @db.VarChar(40)
+  title       String   @db.VarChar(180)
+  description String   @db.Text
+  severity    String   @default("medium") @db.VarChar(20)
+  priority    String   @default("medium") @db.VarChar(20)
+  status      String   @default("open") @db.VarChar(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, key])
+  @@map("defects")
+}
+
+model Release {
+  id             Int      @id @default(autoincrement())
+  projectId      Int
+  name           String   @db.VarChar(120)
+  version        String   @db.VarChar(40)
+  status         String   @default("planned") @db.VarChar(30)
+  coverage       Float    @default(0)
+  regressionDone Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  project     Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  evaluations ReleaseEvaluation[]
+
+  @@map("releases")
+}
+
+model ReleaseEvaluation {
+  id        Int      @id @default(autoincrement())
+  releaseId Int
+  score     Float
+  decision  String   @db.VarChar(40)
+  blockers  String   @db.Text
+  createdAt DateTime @default(now())
+
+  release Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+
+  @@map("release_evaluations")
+}

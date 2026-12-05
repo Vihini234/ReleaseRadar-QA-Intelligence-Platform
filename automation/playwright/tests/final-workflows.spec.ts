@@ -1,0 +1,4 @@
+import {test,expect} from '@playwright/test';
+test('dashboard loads and shows ReleaseRadar',async({page})=>{await page.goto('/');await expect(page.getByText('ReleaseRadar').first()).toBeVisible();await expect(page.getByText('QA Command Centre')).toBeVisible();});
+test('projects page opens',async({page})=>{await page.goto('/');await page.getByRole('button',{name:/Projects/}).click();await expect(page.getByRole('heading',{name:'Projects'})).toBeVisible();});
+test('API health and summary endpoints respond',async({request})=>{const health=await request.get('http://127.0.0.1:8000/api/health');expect(health.ok()).toBeTruthy();expect(await health.json()).toMatchObject({status:'ok'});const summary=await request.get('http://127.0.0.1:8000/api/dashboard/summary');expect(summary.ok()).toBeTruthy();});
